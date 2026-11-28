@@ -8,7 +8,8 @@
     TextEditingCandidates、KeyDown / KeyUp、TextInput）と、バックエンドが覚えた生の記録
     （PreeditLog: UpdatePreeditText ごとの文字列と属性 型:値:開始-終了、LookupLog: 候補の信号、
     ForwardedKeyCount）を表示する。いつも終了コード 0（記録するだけで、合否を持たない）。
-    キーの書き方: 小文字 = そのキー、大文字 = Shift つき、<SP> <RET> <BS> <ESC> <TAB>。
+    キーの書き方: 小文字 = そのキー、大文字 = Shift つき、<SP> <RET> <BS> <ESC> <TAB>、モード切替の
+    <ZEN>（Zenkaku_Hankaku）<HANGUL> <SHSP>（Shift+Space）<CTRLSP>（Ctrl+Space）。
 
   WHY:
     ibus-mozc 以外のエンジン（ibus-anthy・ibus-skk・ibus-libpinyin・ibus-hangul など）が
@@ -130,6 +131,19 @@ begin
   Ctx.Events.Keyboard.SendKey(1, K, False, '');
 end;
 
+procedure TapCtrl(AKeysym, AEvdev: LongWord);
+var
+  K: TPMLKeyEventData;
+begin
+  FillChar(K, SizeOf(K), 0);
+  K.Keysym := AKeysym;
+  K.Raw := AEvdev + 8;
+  K.Scancode := PMLScancodeFromEvdev(AEvdev);
+  K.Modifiers := [TPMLKeyModifier.Ctrl];
+  Ctx.Events.Keyboard.SendKey(1, K, True, '');
+  Ctx.Events.Keyboard.SendKey(1, K, False, '');
+end;
+
 procedure TypeKeys(const AKeys: String);
 var
   I: Integer;
@@ -150,6 +164,10 @@ begin
       else if Name = '<BS>' then Tap($FF08, 14, False, '')
       else if Name = '<ESC>' then Tap($FF1B, 1, False, '')
       else if Name = '<TAB>' then Tap($FF09, 15, False, '')
+      else if Name = '<ZEN>' then Tap($FF2A, 41, False, '')        // Zenkaku_Hankaku（anthy の入力モード切替）
+      else if Name = '<HANGUL>' then Tap($FF31, 122, False, '')    // Hangul（ibus-hangul の切替）
+      else if Name = '<SHSP>' then Tap($20, 57, True, '')          // Shift+Space（ibus-hangul の切替）
+      else if Name = '<CTRLSP>' then TapCtrl($20, 57)                    // Ctrl+Space（切替）
       else WriteLn('  （知らないキー: ', Name, '）');
     end
     else
