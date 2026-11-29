@@ -125,8 +125,14 @@ jobs:
           fpc -O1 -Fisrc -Fusrc -Fusrc/generated -FUlib -otest/probe_ibus_engine test/probe_ibus_engine.pas
           probe() {
             echo "######## $1 : $2"
-            IBUS_ENGINE=$1 PROBE_KEYS=$2 timeout 60 sh tools/ibus-sandbox/ibus-session sh -c 'ibus list-engine | grep -i "$IBUS_ENGINE" | head -5; ./test/probe_ibus_engine' || echo "(失敗: $?)"
+            IBUS_ENGINE=$1 PROBE_KEYS=$2 timeout 60 sh -x tools/ibus-sandbox/ibus-session sh -c 'ibus list-engine | grep -i "$IBUS_ENGINE" | head -5; ./test/probe_ibus_engine' 2>&1 | tail -40 || true
+            echo "(終了: $?)"
+            echo "---- ibus-daemon.log"; tail -20 /tmp/ibus-daemon.log 2>/dev/null || true
+            pkill ibus-daemon 2>/dev/null || true; pkill dbus-daemon 2>/dev/null || true
           }
+          echo "######## engines"
+          IBUS_ENGINE=anthy timeout 60 sh tools/ibus-sandbox/ibus-session sh -c 'ibus list-engine | head -60' 2>&1 | tail -70 || true
+          probe mozc-jp 'watashinonamaeha<SP><SP><RET>'
           probe anthy '<ZEN>watashinonamaeha<SP><SP><RET>'
           probe skk 'WatashinoNamaeha<SP><RET>'
           probe libpinyin 'nihaoshijie<SP><RET>'
