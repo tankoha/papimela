@@ -130,13 +130,12 @@ jobs:
             echo "---- ibus-daemon.log"; tail -20 /tmp/ibus-daemon.log 2>/dev/null || true
             pkill ibus-daemon 2>/dev/null || true; pkill dbus-daemon 2>/dev/null || true
           }
-          echo "######## engines"
-          IBUS_ENGINE=anthy timeout 60 sh tools/ibus-sandbox/ibus-session sh -c 'ibus list-engine | head -60' 2>&1 | tail -70 || true
-          probe mozc-jp 'watashinonamaeha<SP><SP><RET>'
+          for e in skk libpinyin hangul; do
+            echo "######## diag $e"
+            IBUS_ENGINE=anthy timeout 90 sh tools/ibus-sandbox/ibus-session sh tools/ibus-sandbox/diag-engine $e 2>&1 | tail -50 || true
+            pkill ibus-daemon 2>/dev/null || true; pkill dbus-daemon 2>/dev/null || true
+          done
           probe anthy '<ZEN>watashinonamaeha<SP><SP><RET>'
-          probe skk 'WatashinoNamaeha<SP><RET>'
-          probe libpinyin 'nihaoshijie<SP><RET>'
-          probe hangul '<HANGUL>gksrmf<SP><RET>'
 
       - name: Build and self-test examples
         run: |

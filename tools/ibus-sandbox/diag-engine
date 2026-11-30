@@ -1,0 +1,20 @@
+#!/bin/sh
+# diag-engine NAME — ibus-session の中で、エンジン NAME が立たない理由を調べる（診断）
+# 使い方: IBUS_ENGINE=anthy sh tools/ibus-sandbox/ibus-session sh tools/ibus-sandbox/diag-engine skk
+NAME=$1
+echo "-- list-engine（一致する行）"
+ibus list-engine | grep -iE "$NAME" | head -5
+echo "-- component の XML"
+grep -il "<name>.*$NAME" /usr/share/ibus/component/*.xml 2>/dev/null | head -3
+for f in $(grep -il "<name>.*$NAME" /usr/share/ibus/component/*.xml 2>/dev/null | head -1); do
+  grep -E "<exec>|<name>" "$f" | head -4
+  EXEC=$(sed -n 's:.*<exec>\(.*\)</exec>.*:\1:p' "$f" | head -1)
+  echo "-- 手で起動: $EXEC"
+  timeout 5 sh -c "$EXEC" 2>&1 | head -20
+  echo "(起動の終了: $?)"
+done
+echo "-- ibus engine $NAME（5 秒まで）"
+timeout 5 ibus engine "$NAME" 2>&1 | head -5
+echo "-- 現在のエンジン: $(ibus engine 2>&1)"
+ps -eo pid,args | grep -i "[i]bus-engine\|[i]bus-daemon" | head -5
+echo "-- ibus-daemon.log"; tail -20 /tmp/ibus-daemon.log 2>/dev/null
